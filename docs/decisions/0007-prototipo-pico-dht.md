@@ -5,7 +5,7 @@
 
 ## Contexto
 
-A arquitetura alvo do AquaSense envolve dois dispositivos (Pico TX no campo + Pico RX com WiFi na casa) comunicando via LoRa, o que requer hardware adicional (módulo SX1276/RFM95), configuração de rádio e implementação das Etapas 2–6 do roadmap. Antes de investir nisso, havia duas incertezas importantes a validar:
+A arquitetura alvo do HydraSync envolve dois dispositivos (Pico TX no campo + Pico RX com WiFi na casa) comunicando via LoRa, o que requer hardware adicional (módulo SX1276/RFM95), configuração de rádio e implementação das Etapas 2–6 do roadmap. Antes de investir nisso, havia duas incertezas importantes a validar:
 
 1. **Contrato da API:** o `POST /readings` funciona corretamente com hardware real?
 2. **Leitura dos sensores:** o sensor de umidade HW-080 e o DHT11 produzem dados confiáveis no contexto real?
@@ -20,7 +20,7 @@ Construir o **protótipo `pico-dht`** (Etapa 0): um único Pico com framework Ar
 - **HW-080** capacitivo — DO (digital, GPIO 20) para detecção limiar; AO (analógico, GPIO 28/ADC2) para percentual de umidade do solo (calibrado por `SOIL_DRY_RAW` / `SOIL_WET_RAW`).
 - **LCD 16×2 I2C** (endereço 0x27 ou 0x3F) para feedback visual sem precisar de monitor serial.
 
-O dispositivo tem um **captive portal** de provisionamento: na primeira inicialização sobe um AP (`AquaSense-XXXX`), o usuário acessa `192.168.4.1` para configurar SSID, senha e `device_id`, que são persistidos em LittleFS. Reinicializações seguintes conectam direto.
+O dispositivo tem um **captive portal** de provisionamento: na primeira inicialização sobe um AP (`HydraSync-XXXX`), o usuário acessa `192.168.4.1` para configurar SSID, senha e `device_id`, que são persistidos em LittleFS. Reinicializações seguintes conectam direto.
 
 ## Consequências
 

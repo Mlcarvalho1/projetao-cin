@@ -27,7 +27,7 @@ Frame binário de **24 bytes**, little-endian:
 - `hmac4`: primeiros 4 bytes do HMAC-SHA256 calculado sobre os 18 bytes anteriores com a PSK do dispositivo.
 - `crc16`: CRC-16/CCITT-FALSE sobre os 22 bytes anteriores (payload + hmac4), detecta corrupção em trânsito.
 
-As implementações de SHA-256, HMAC e CRC-16 vivem na biblioteca compartilhada `hardware/firmware/shared` (`aquasense_proto`) e têm testes de unidade nativos (PlatformIO + Unity).
+As implementações de SHA-256, HMAC e CRC-16 vivem na biblioteca compartilhada `hardware/firmware/shared` (`hydrasync_proto`) e têm testes de unidade nativos (PlatformIO + Unity).
 
 ## Consequências
 

@@ -1,6 +1,6 @@
-# AquaSense — Servidor
+# HydraSync — Servidor
 
-API REST do AquaSense. Recebe leituras de umidade do receptor LoRa e expõe os dados para o dashboard e para o motor de alertas WhatsApp.
+API REST do HydraSync. Recebe leituras de umidade do receptor LoRa e expõe os dados para o dashboard e para o motor de alertas WhatsApp.
 
 Stack: **NestJS 11 · TypeScript strict · Postgres 16 · Prisma (em S2)**.
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { DevicesService } from '../devices/devices.service';
 import { CreateReadingDto } from './dto/create-reading.dto';
 
 export interface ReadingRecord extends CreateReadingDto {
@@ -9,9 +10,13 @@ export interface ReadingRecord extends CreateReadingDto {
 
 @Injectable()
 export class ReadingsService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly devices: DevicesService,
+  ) {}
 
   add(dto: CreateReadingDto): ReadingRecord {
+    this.devices.upsert(dto.device_id);
     const received_at = new Date().toISOString();
     const stmt = this.db.instance.prepare(`
       INSERT INTO readings
@@ -38,10 +43,16 @@ export class ReadingsService {
 
   recent(n = 20): ReadingRecord[] {
     const rows = this.db.instance
-      .prepare(
-        'SELECT * FROM readings ORDER BY id DESC LIMIT ?',
-      )
+      .prepare('SELECT * FROM readings ORDER BY id DESC LIMIT ?')
       .all(n) as ReadingRecord[];
+    return rows.map((r) => this.deserialize(r));
+  }
+
+  inWindow(hours: number): ReadingRecord[] {
+    const cutoff = new Date(Date.now() - hours * 3_600_000).toISOString();
+    const rows = this.db.instance
+      .prepare('SELECT * FROM readings WHERE received_at >= ? ORDER BY id DESC')
+      .all(cutoff) as ReadingRecord[];
     return rows.map((r) => this.deserialize(r));
   }
 

@@ -9,7 +9,7 @@ O README original do projeto mencionava **MicroPython** como linguagem do firmwa
 
 ## Decisão
 
-Usar **C++17 com PlatformIO** (toolchain `earlephilhower/arduino-pico` para o protótipo `pico-dht`; SDK nativo via `raspberrypi/pico` para `pico-rx` e `pico-tx`). As bibliotecas de criptografia (SHA-256, HMAC, CRC-16) são implementadas em C puro dentro da biblioteca compartilhada `aquasense_proto`, testadas nativamente via PlatformIO + Unity.
+Usar **C++17 com PlatformIO** (toolchain `earlephilhower/arduino-pico` para o protótipo `pico-dht`; SDK nativo via `raspberrypi/pico` para `pico-rx` e `pico-tx`). As bibliotecas de criptografia (SHA-256, HMAC, CRC-16) são implementadas em C puro dentro da biblioteca compartilhada `hydrasync_proto`, testadas nativamente via PlatformIO + Unity.
 
 ## Consequências
 

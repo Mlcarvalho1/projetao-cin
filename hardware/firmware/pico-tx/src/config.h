@@ -1,30 +1,26 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 
-// Placeholder pra Etapa 6: este TX só entra em jogo quando migrarmos pro link LoRa.
-// MVP roda 100% no RX (com sensores conectados direto).
 namespace aquasense::tx::config {
 
-// Intervalo entre leituras. Pico dorme entre amostras (Etapa 5+6).
 constexpr uint32_t SLEEP_SECONDS = 30;
 
-// Pinos ADC do RP2040: GP26 (ADC0), GP27 (ADC1), GP28 (ADC2). GP29/ADC3 reservado pra bateria.
-constexpr uint8_t SENSOR_PIN_S1 = 26;
-constexpr uint8_t SENSOR_PIN_S2 = 27;
-constexpr uint8_t SENSOR_PIN_S3 = 28;
-constexpr uint8_t BATTERY_PIN   = 29;
+// ADC pins — v0 uses only S3 (GP28). S1/S2 reserved for future sensors.
+constexpr uint8_t SENSOR_PIN_S1 = 26; // GP26 = ADC0
+constexpr uint8_t SENSOR_PIN_S2 = 27; // GP27 = ADC1
+constexpr uint8_t SENSOR_PIN_S3 = 28; // GP28 = ADC2  ← active in v0
+constexpr uint8_t BATTERY_PIN   = 29; // GP29 = ADC3 (VSYS/3 internal divider)
 
-// Oversampling pra reduzir ruído do ADC.
 constexpr uint8_t ADC_OVERSAMPLE = 8;
 
-// Tentativas de transmissão antes de desistir e voltar a dormir.
-constexpr uint8_t TX_MAX_RETRIES = 3;
-
-// LoRa params — preencher quando o módulo (SX1276 ou similar) estiver definido.
-// constexpr uint32_t LORA_FREQ_HZ = 915000000;
-// constexpr uint8_t  LORA_SF      = 7;
-// constexpr uint8_t  LORA_BW_KHZ  = 125;
+// DX-LR22 LoRa UART interface.
+// M0/M1 hardwired to GND (Option A) = High-time transparent mode, no GPIO control.
+// LORA_UART is uart0 — not stored here because the SDK macro is not constexpr-safe.
+constexpr uint8_t  LORA_TX_PIN    = 0; // GP0 → LR22 RX
+constexpr uint8_t  LORA_RX_PIN    = 1; // GP1 ← LR22 TX
+constexpr uint8_t  LORA_AUX_PIN   = 4; // GP4 ← LR22 AUX (HIGH=busy, LOW=ready)
+constexpr uint32_t LORA_BAUD      = 9600;
+constexpr uint32_t AUX_TIMEOUT_MS = 2000;
 
 } // namespace aquasense::tx::config

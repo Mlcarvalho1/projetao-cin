@@ -1,11 +1,11 @@
 {
-  "name": "aquasense_proto",
+  "name": "hydrasync_proto",
   "version": "0.1.0",
-  "description": "AquaSense binary frame protocol: pack/unpack, HMAC-SHA256, CRC-16/CCITT-FALSE.",
-  "keywords": ["aquasense", "iot", "lora", "protocol"],
+  "description": "HydraSync binary frame protocol: pack/unpack, HMAC-SHA256, CRC-16/CCITT-FALSE.",
+  "keywords": ["hydrasync", "iot", "lora", "protocol"],
   "frameworks": "*",
   "platforms": "*",
-  "headers": "aquasense/frame.h",
+  "headers": "hydrasync/frame.h",
   "build": {
     "srcDir": "src",
     "includeDir": "include",

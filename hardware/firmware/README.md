@@ -1,10 +1,10 @@
-# AquaSense — Firmware
+# HydraSync — Firmware
 
 Firmware C/C++ (Pico SDK) para os dois devices do projeto:
 
 - **`pico-rx/`** — receptor da fazenda (Pico 2 W, RP2350). **Device principal do MVP**: lê os 3 sensores via ADC, monta frame binário, valida HMAC + CRC localmente e POSTa em `/readings`.
 - **`pico-tx/`** — nó de campo (Pico, RP2040 sem WiFi). Placeholder até a Etapa 6: vai ler sensores e mandar frames via LoRa pro RX.
-- **`shared/`** — biblioteca PlatformIO (`aquasense_proto`) com o protocolo binário, HMAC-SHA256 e CRC16.
+- **`shared/`** — biblioteca PlatformIO (`hydrasync_proto`) com o protocolo binário, HMAC-SHA256 e CRC16.
 - **`sim/`** — Wokwi diagrams + scripts host (`udp-listener.mjs`, `udp-sender.mjs`) pra testar antes da PCB.
 
 ## MVP vs. produção

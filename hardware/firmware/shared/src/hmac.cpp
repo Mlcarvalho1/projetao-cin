@@ -1,8 +1,8 @@
-#include "aquasense/hmac.h"
+#include "hydrasync/hmac.h"
 
 #include <cstring>
 
-#include "aquasense/sha256.h"
+#include "hydrasync/sha256.h"
 
 namespace aquasense {
 

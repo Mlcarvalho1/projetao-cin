@@ -27,7 +27,7 @@ async function bootstrap() {
   const port = config.get('PORT', { infer: true });
 
   await app.listen(port);
-  logger.log(`AquaSense API listening on http://localhost:${port}`);
+  logger.log(`HydraSync API listening on http://localhost:${port}`);
 }
 
 void bootstrap();

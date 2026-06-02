@@ -1,4 +1,4 @@
-#include "aquasense/crc16.h"
+#include "hydrasync/crc16.h"
 
 namespace aquasense {
 

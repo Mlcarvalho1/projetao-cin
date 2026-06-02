@@ -1,6 +1,7 @@
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom';
 
 import { Dashboard } from './pages/Dashboard';
+import { Devices } from './pages/Devices';
 import { Welcome } from './pages/Welcome';
 
 export default function App() {
@@ -12,14 +13,16 @@ export default function App() {
         </NavLink>
         <div>
           <NavLink to="/" end>
-            Welcome
+            Início
           </NavLink>
           <NavLink to="/dashboard">Dashboard</NavLink>
+          <NavLink to="/devices">Dispositivos</NavLink>
         </div>
       </nav>
       <Routes>
         <Route path="/" element={<Welcome />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/devices" element={<Devices />} />
         <Route
           path="*"
           element={

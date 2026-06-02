@@ -1,4 +1,4 @@
-# AquaSense
+# HydraSync
 
 Sistema IoT de monitoramento de irrigação de baixo custo para o produtor de médio porte do Vale do São Francisco. Sensores capacitivos no solo enviam leituras via LoRa até um receptor com WiFi, que repassa para uma API. O produtor recebe alertas e recomendações prescritivas via WhatsApp ("irrigue X mm hoje às 6h").
 
@@ -47,7 +47,7 @@ Isso inicia:
 - API REST em `http://localhost:3000` (NestJS, hot-reload)
 - Dashboard em `http://localhost:5173` (Vite, HMR)
 
-O banco SQLite (`server/aquasense.db`) é criado automaticamente na primeira inicialização.
+O banco SQLite (`server/hydrasync.db`) é criado automaticamente na primeira inicialização.
 
 ### Rodar separadamente
 

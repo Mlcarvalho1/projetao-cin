@@ -9,7 +9,7 @@ A arquitetura alvo usa PostgreSQL: há um `docker-compose.yml` com `postgres:16-
 
 ## Decisão
 
-Usar **SQLite** via `better-sqlite3` no MVP. O banco fica em um único arquivo (`aquasense.db`) no diretório de trabalho do servidor. Nenhum container, nenhuma string de conexão, nenhum schema migration tool por enquanto — a tabela é criada via `CREATE TABLE IF NOT EXISTS` no `onModuleInit` do `DatabaseService`.
+Usar **SQLite** via `better-sqlite3` no MVP. O banco fica em um único arquivo (`hydrasync.db`) no diretório de trabalho do servidor. Nenhum container, nenhuma string de conexão, nenhum schema migration tool por enquanto — a tabela é criada via `CREATE TABLE IF NOT EXISTS` no `onModuleInit` do `DatabaseService`.
 
 ## Consequências
 
@@ -36,5 +36,5 @@ Quando o sistema for para produção (múltiplos dispositivos, servidor dedicado
 
 1. Adicionar Prisma com provider `postgresql`.
 2. Gerar migration inicial a partir do schema atual.
-3. Exportar `aquasense.db` para SQL e importar no Postgres.
+3. Exportar `hydrasync.db` para SQL e importar no Postgres.
 4. Trocar `DatabaseService` por `PrismaService`.

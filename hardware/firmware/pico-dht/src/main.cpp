@@ -1,6 +1,6 @@
-// AquaSense pico-dht v1 — DHT11 on GPIO15, HW-080 soil sensor on GPIO20/21
+// HydraSync pico-dht v1 — DHT11 on GPIO15, HW-080 soil sensor on GPIO20/21
 //
-// First boot:  creates AP "AquaSense-XXXX", open http://192.168.4.1 to configure
+// First boot:  creates AP "HydraSync-XXXX", open http://192.168.4.1 to configure
 // Normal boot: loads config from flash, connects WiFi, POSTs every 30 s
 // Reset config: delete /cfg.txt via portal or reflash
 //
@@ -19,11 +19,11 @@ constexpr uint8_t  DHT_PIN      = 15;
 constexpr uint8_t  SOIL_DO_PIN  = 20;
 constexpr uint8_t  SOIL_AO_PIN  = 28;
 
-// Calibration: read serial and adjust these two values
-//   SOIL_DRY_RAW → probes in open air
-//   SOIL_WET_RAW → probes submerged in water
-constexpr int SOIL_DRY_RAW = 950;
-constexpr int SOIL_WET_RAW = 200;
+// 10-bit ADC (default), calibrated on this board:
+// air ≈ 1008 (dry), submerged in water ≈ 38 (wet).
+// Requirement: SOIL_DRY_RAW > SOIL_WET_RAW
+constexpr int SOIL_DRY_RAW = 1023;
+constexpr int SOIL_WET_RAW = 35;
 constexpr uint32_t INTERVAL_MS  = 30'000;
 constexpr const char* API_URL   = "http://192.168.3.8:3000/readings";
 
@@ -79,7 +79,7 @@ static void persistConfig(const String& ssid, const String& pass,
 static const char PORTAL_HTML[] = R"html(
 <!DOCTYPE html><html><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<title>AquaSense Setup</title>
+<title>HydraSync Setup</title>
 <style>
   body{font-family:sans-serif;max-width:400px;margin:2rem auto;padding:0 1rem}
   h2{color:#1a7a4a}
@@ -88,7 +88,7 @@ static const char PORTAL_HTML[] = R"html(
   button{margin-top:1.4rem;width:100%;padding:.7rem;background:#1a7a4a;color:#fff;
          border:none;border-radius:4px;cursor:pointer;font-size:1rem}
 </style></head><body>
-<h2>AquaSense Setup</h2>
+<h2>HydraSync Setup</h2>
 <form method=POST action=/save>
   <label>WiFi SSID</label>
   <input name=ssid required>
@@ -104,7 +104,7 @@ static void startPortal() {
     uint8_t mac[6];
     WiFi.macAddress(mac);
     char ap_name[24];
-    snprintf(ap_name, sizeof(ap_name), "AquaSense-%02X%02X", mac[4], mac[5]);
+    snprintf(ap_name, sizeof(ap_name), "HydraSync-%02X%02X", mac[4], mac[5]);
 
     WiFi.mode(WIFI_AP);
     WiFi.softAP(ap_name);
@@ -247,7 +247,7 @@ static void lcdStatus(const char* line1, const char* line2) {
 void setup() {
     Serial.begin(115200);
     delay(2000);
-    Serial.println("\naquasense pico-dht v1 — GPIO15 DHT11");
+    Serial.println("\nhydrasync pico-dht v1 — GPIO15 DHT11");
 
     dht.begin();
     pinMode(SOIL_DO_PIN, INPUT);
@@ -258,24 +258,24 @@ void setup() {
     lcd.init();
     lcd.backlight();
 
-    lcdStatus("AquaSense v1", "Loading cfg...");
+    lcdStatus("HydraSync v1", "Loading cfg...");
     loadConfig();
 
     if (!cfg_valid) {
-        lcdStatus("AquaSense v1", "No cfg: portal");
+        lcdStatus("HydraSync v1", "No cfg: portal");
         Serial.println("[boot] no config found — starting provisioning portal");
         startPortal();
     }
 
-    lcdStatus("AquaSense v1", "Cfg: ok");
+    lcdStatus("HydraSync v1", "Cfg: ok");
     delay(600);
 
     char wifiLine[17];
     snprintf(wifiLine, sizeof(wifiLine), "WiFi: %-10s", cfg.ssid);
-    lcdStatus("AquaSense v1", wifiLine);
+    lcdStatus("HydraSync v1", wifiLine);
 
     if (!connectWiFi()) {
-        lcdStatus("AquaSense v1", "WiFi: failed");
+        lcdStatus("HydraSync v1", "WiFi: failed");
         delay(1000);
         Serial.println("[boot] WiFi failed — clearing config and re-provisioning");
         LittleFS.begin();
@@ -283,22 +283,26 @@ void setup() {
         startPortal();
     }
 
-    lcdStatus("AquaSense v1", "WiFi: ok");
+    lcdStatus("HydraSync v1", "WiFi: ok");
     delay(600);
 
-    lcdStatus("AquaSense v1", "NTP: syncing...");
+    lcdStatus("HydraSync v1", "NTP: syncing...");
     syncNTP();
-    lcdStatus("AquaSense v1", "NTP: ok");
+    lcdStatus("HydraSync v1", "NTP: ok");
     delay(600);
 
     delay(2000);  // DHT settling time after power-on
+
+    // Print raw ADC immediately so calibration doesn't require waiting 30 s.
+    Serial.printf("[cal] soil raw=%d  (dry≈%d wet≈%d — update constants if wrong)\n",
+        analogRead(SOIL_AO_PIN), SOIL_DRY_RAW, SOIL_WET_RAW);
 }
 
 void loop() {
     float h = dht.readHumidity();
     float t = dht.readTemperature();
 
-    // HW-080: DO is LOW when soil is moist (conductivity pulls output down)
+    // HW-080: DO is LOW when moist (confirmed with pico-calib)
     bool  soilWet = (digitalRead(SOIL_DO_PIN) == LOW);
     int   soilRaw = analogRead(SOIL_AO_PIN);  // 0-4095 on GPIO28 (ADC2)
 

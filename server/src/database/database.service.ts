@@ -19,6 +19,12 @@ export class DatabaseService implements OnModuleInit {
         soil_moisture_pct INTEGER NOT NULL,
         ts              TEXT    NOT NULL,
         received_at     TEXT    NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS devices (
+        device_id   TEXT PRIMARY KEY,
+        crop        TEXT NOT NULL DEFAULT 'basil',
+        label       TEXT NOT NULL DEFAULT '',
+        created_at  TEXT NOT NULL
       )
     `);
   }

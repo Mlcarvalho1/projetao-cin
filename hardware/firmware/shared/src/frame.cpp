@@ -1,10 +1,10 @@
-#include "aquasense/frame.h"
+#include "hydrasync/frame.h"
 
 #include <cstring>
 
-#include "aquasense/crc16.h"
-#include "aquasense/hmac.h"
-#include "aquasense/sha256.h"
+#include "hydrasync/crc16.h"
+#include "hydrasync/hmac.h"
+#include "hydrasync/sha256.h"
 
 namespace aquasense {
 

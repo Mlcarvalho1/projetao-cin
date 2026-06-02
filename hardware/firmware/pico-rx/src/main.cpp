@@ -6,7 +6,7 @@
 #include "pico/stdlib.h"
 #include "pico/unique_id.h"
 
-#include "aquasense/frame.h"
+#include "hydrasync/frame.h"
 #include "config.h"
 
 namespace {
