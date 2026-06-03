@@ -4,7 +4,7 @@
 
 namespace aquasense::tx::config {
 
-constexpr uint32_t SLEEP_SECONDS = 30;
+constexpr uint32_t SLEEP_SECONDS = 3;
 
 // ADC pins — v0 uses only S3 (GP28). S1/S2 reserved for future sensors.
 constexpr uint8_t SENSOR_PIN_S1 = 26; // GP26 = ADC0
@@ -15,10 +15,11 @@ constexpr uint8_t BATTERY_PIN   = 29; // GP29 = ADC3 (VSYS/3 internal divider)
 constexpr uint8_t ADC_OVERSAMPLE = 8;
 
 // DX-LR22 LoRa UART interface.
-// M0/M1 hardwired to GND (Option A) = High-time transparent mode, no GPIO control.
 // LORA_UART is uart0 — not stored here because the SDK macro is not constexpr-safe.
 constexpr uint8_t  LORA_TX_PIN    = 0; // GP0 → LR22 RX
 constexpr uint8_t  LORA_RX_PIN    = 1; // GP1 ← LR22 TX
+constexpr uint8_t  LORA_M0_PIN    = 2; // GP2 → LR22 M0 (pull-down 10 kΩ ao GND)
+constexpr uint8_t  LORA_M1_PIN    = 3; // GP3 → LR22 M1 (pull-down 10 kΩ ao GND)
 constexpr uint8_t  LORA_AUX_PIN   = 4; // GP4 ← LR22 AUX (HIGH=busy, LOW=ready)
 constexpr uint32_t LORA_BAUD      = 9600;
 constexpr uint32_t AUX_TIMEOUT_MS = 2000;

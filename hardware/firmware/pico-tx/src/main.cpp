@@ -1,6 +1,5 @@
 // HydraSync pico-tx v0
 // Single capacitive sensor on GP28 (ADC2), DX-LR22 LoRa on UART0.
-// M0/M1 hardwired to GND → transparent mode, no GPIO mode control.
 
 #include <cstdio>
 #include <cstring>
@@ -79,6 +78,18 @@ int main() {
     gpio_set_function(cfg::LORA_RX_PIN, GPIO_FUNC_UART);
     printf("[lora] UART0 @ %lu baud  TX=GP%u  RX=GP%u\n",
            cfg::LORA_BAUD, cfg::LORA_TX_PIN, cfg::LORA_RX_PIN);
+
+    // M0/M1 mode control — LOW = Normal mode (transparent UART)
+    gpio_init(cfg::LORA_M0_PIN);
+    gpio_set_dir(cfg::LORA_M0_PIN, GPIO_OUT);
+    gpio_put(cfg::LORA_M0_PIN, 0);
+
+    gpio_init(cfg::LORA_M1_PIN);
+    gpio_set_dir(cfg::LORA_M1_PIN, GPIO_OUT);
+    gpio_put(cfg::LORA_M1_PIN, 0);
+
+    printf("[lora] M0=GP%u M1=GP%u → Normal mode\n",
+           cfg::LORA_M0_PIN, cfg::LORA_M1_PIN);
 
     // AUX status input
     gpio_init(cfg::LORA_AUX_PIN);
