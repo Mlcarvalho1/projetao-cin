@@ -343,6 +343,7 @@ void setup() {
                   digitalRead(cfg::LORA_AUX_PIN) ? "HIGH(busy)" : "LOW(ready)");
 
     lora_configure_level(cfg::LORA_LEVEL);
+    while (Serial2.available()) Serial2.read();  // drain AT responses from RX buffer
 
     // Load config from NVS
     load_config();
