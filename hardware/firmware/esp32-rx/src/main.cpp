@@ -133,21 +133,42 @@ static void start_portal() {
 }
 
 // ── LoRa AT configuration ─────────────────────────────────────────────────────
+static void lora_log_response(uint32_t timeout_ms, const char* tag) {
+    uint32_t start = millis();
+    Serial.printf("[lora] %s: <", tag);
+    while (millis() - start < timeout_ms) {
+        if (Serial2.available()) {
+            char c = (char)Serial2.read();
+            if      (c == '\r') Serial.print("\\r");
+            else if (c == '\n') Serial.print("\\n");
+            else if (c >= 0x20 && c < 0x7F) Serial.print(c);
+            else    Serial.printf("\\x%02x", (uint8_t)c);
+        }
+    }
+    Serial.println(">");
+}
+
 static void lora_configure_level(uint8_t level) {
     Serial.printf("[lora] configuring LEVEL%u (+++  AT+LEVEL%u  AT+RESET)...\n", level, level);
 
-    delay(500);                                 // guard time — ensure idle before +++
-    Serial2.print("+++\r\n");
-    delay(500);                                 // wait for "Entry AT"
+    // Wait for module ready before attempting escape sequence
+    uint32_t start = millis();
+    while (digitalRead(cfg::LORA_AUX_PIN) == HIGH && millis() - start < 3000) delay(10);
+    Serial.printf("[lora] AUX=%s\n", digitalRead(cfg::LORA_AUX_PIN) ? "HIGH(busy)" : "LOW(ready)");
+
+    delay(500);                                 // guard time — module needs 500ms idle before +++
+    Serial2.print("+++");                       // NO \r\n — escape sequence only
+    lora_log_response(600, "entry_at");         // expect "Entry AT\r\n"
 
     Serial2.printf("AT+LEVEL%u\r\n", level);
-    delay(200);                                 // wait for OK
+    lora_log_response(400, "level");            // expect "+LEVEL=<n>\r\nOK\r\n"
 
     Serial2.print("AT+RESET\r\n");
+    lora_log_response(300, "reset");            // expect "OK\r\nPower On\r\n"
     Serial.println("[lora] waiting for module restart...");
-    delay(2000);                                // wait for module reboot
+    delay(3000);                                // wait for module reboot
 
-    uint32_t start = millis();
+    start = millis();
     while (digitalRead(cfg::LORA_AUX_PIN) == HIGH && millis() - start < 5000) delay(10);
     Serial.printf("[lora] LEVEL%u applied  AUX=%s\n",
                   level, digitalRead(cfg::LORA_AUX_PIN) ? "HIGH(busy)" : "LOW(ready)");
