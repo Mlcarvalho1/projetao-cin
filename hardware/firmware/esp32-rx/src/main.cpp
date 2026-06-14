@@ -132,6 +132,27 @@ static void start_portal() {
     while (true) server.handleClient();
 }
 
+// ── LoRa AT configuration ─────────────────────────────────────────────────────
+static void lora_configure_level(uint8_t level) {
+    Serial.printf("[lora] configuring LEVEL%u (+++  AT+LEVEL%u  AT+RESET)...\n", level, level);
+
+    delay(500);                                 // guard time — ensure idle before +++
+    Serial2.print("+++\r\n");
+    delay(500);                                 // wait for "Entry AT"
+
+    Serial2.printf("AT+LEVEL%u\r\n", level);
+    delay(200);                                 // wait for OK
+
+    Serial2.print("AT+RESET\r\n");
+    Serial.println("[lora] waiting for module restart...");
+    delay(2000);                                // wait for module reboot
+
+    uint32_t start = millis();
+    while (digitalRead(cfg::LORA_AUX_PIN) == HIGH && millis() - start < 5000) delay(10);
+    Serial.printf("[lora] LEVEL%u applied  AUX=%s\n",
+                  level, digitalRead(cfg::LORA_AUX_PIN) ? "HIGH(busy)" : "LOW(ready)");
+}
+
 // ── PSK ───────────────────────────────────────────────────────────────────────
 static const uint8_t PSK_TEST[aquasense::PSK_SIZE] = {};
 
@@ -320,6 +341,8 @@ void setup() {
     Serial.printf("[lora] AUX=GPIO%u  state=%s\n",
                   cfg::LORA_AUX_PIN,
                   digitalRead(cfg::LORA_AUX_PIN) ? "HIGH(busy)" : "LOW(ready)");
+
+    lora_configure_level(cfg::LORA_LEVEL);
 
     // Load config from NVS
     load_config();

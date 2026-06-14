@@ -60,6 +60,27 @@ bool wait_aux_low(uint32_t timeout_ms) {
     return true;
 }
 
+void lora_configure_level(uint8_t level) {
+    printf("[lora] configuring LEVEL%u (+++  AT+LEVEL%u  AT+RESET)...\n", level, level);
+    stdio_flush();
+
+    sleep_ms(500);                          // guard time — ensure idle before +++
+    uart_puts(uart0, "+++\r\n");
+    sleep_ms(500);                          // wait for "Entry AT"
+
+    char cmd[20];
+    snprintf(cmd, sizeof(cmd), "AT+LEVEL%u\r\n", level);
+    uart_puts(uart0, cmd);
+    sleep_ms(200);                          // wait for OK
+
+    uart_puts(uart0, "AT+RESET\r\n");
+    sleep_ms(2000);                         // wait for module reboot
+    wait_aux_low(cfg::AUX_TIMEOUT_MS);
+
+    printf("[lora] LEVEL%u applied — 336bps / BW=125kHz / SF=11\n", level);
+    stdio_flush();
+}
+
 } // namespace
 
 int main() {
@@ -77,9 +98,12 @@ int main() {
     gpio_set_function(cfg::LORA_TX_PIN, GPIO_FUNC_UART);
     gpio_set_function(cfg::LORA_RX_PIN, GPIO_FUNC_UART);
 
-    gpio_init(cfg::LORA_M0_PIN); gpio_set_dir(cfg::LORA_M0_PIN, GPIO_OUT); gpio_put(cfg::LORA_M0_PIN, 0);
-    gpio_init(cfg::LORA_M1_PIN); gpio_set_dir(cfg::LORA_M1_PIN, GPIO_OUT); gpio_put(cfg::LORA_M1_PIN, 0);
+    // M0/M1: leave as inputs — module drives them in AT+SWITCH=0 (default) mode
+    gpio_init(cfg::LORA_M0_PIN); gpio_set_dir(cfg::LORA_M0_PIN, GPIO_IN);
+    gpio_init(cfg::LORA_M1_PIN); gpio_set_dir(cfg::LORA_M1_PIN, GPIO_IN);
     gpio_init(cfg::LORA_AUX_PIN); gpio_set_dir(cfg::LORA_AUX_PIN, GPIO_IN);
+
+    lora_configure_level(cfg::LORA_LEVEL);
 
     gpio_init(cfg::LED_PIN); gpio_set_dir(cfg::LED_PIN, GPIO_OUT);
 

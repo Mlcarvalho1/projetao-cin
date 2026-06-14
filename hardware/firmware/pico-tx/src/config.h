@@ -28,5 +28,6 @@ constexpr uint8_t  LORA_M1_PIN    = 3; // GP3 → LR22 M1
 constexpr uint8_t  LORA_AUX_PIN   = 4; // GP4 ← LR22 AUX (HIGH=busy, LOW=ready)
 constexpr uint32_t LORA_BAUD      = 9600;
 constexpr uint32_t AUX_TIMEOUT_MS = 2000;
+constexpr uint8_t  LORA_LEVEL     = 0;    // 0=336bps/125kHz/SF11 (8km) … 7=62500bps (short range)
 
 } // namespace aquasense::rx::config
