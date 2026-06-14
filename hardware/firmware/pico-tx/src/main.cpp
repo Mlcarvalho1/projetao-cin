@@ -60,40 +60,71 @@ bool wait_aux_low(uint32_t timeout_ms) {
     return true;
 }
 
-// Read whatever the LR22 sends back within timeout_ms and print it.
-void lora_log_response(uint32_t timeout_ms, const char* tag) {
+// Read whatever the LR22 sends back within timeout_ms, log it, and return content in buf.
+static int lora_read_response(uint32_t timeout_ms, const char* tag, char* buf, int bufsz) {
+    int n = 0;
     absolute_time_t deadline = make_timeout_time_ms(timeout_ms);
     printf("[lora] %s: <", tag);
     while (!time_reached(deadline)) {
         if (uart_is_readable(uart0)) {
             uint8_t c = uart_getc(uart0);
+            if (n < bufsz - 1) buf[n++] = (char)c;
             if      (c == '\r') printf("\\r");
             else if (c == '\n') printf("\\n");
             else if (c >= 0x20 && c < 0x7F) printf("%c", (char)c);
             else    printf("\\x%02x", c);
         }
     }
+    buf[n] = '\0';
     printf(">\n");
     stdio_flush();
+    return n;
+}
+
+// Drain UART RX, wait 1s guard, send +++\r\n, return true if "Entry AT" received.
+static bool lora_try_enter_at() {
+    while (uart_is_readable(uart0)) uart_getc(uart0);  // flush any queued RF data
+    sleep_ms(1000);                                      // 1s guard — Hayes requires >500ms idle
+    while (uart_is_readable(uart0)) uart_getc(uart0);  // flush bytes that arrived during guard
+
+    uart_puts(uart0, "+++\r\n");
+
+    char buf[32];
+    lora_read_response(700, "+++", buf, sizeof(buf));
+    return strstr(buf, "Entry") != nullptr;
 }
 
 void lora_configure_level(uint8_t level) {
     printf("[lora] configuring LEVEL%u (+++  AT+LEVEL%u  AT+RESET)...\n", level, level);
     stdio_flush();
 
-    wait_aux_low(cfg::AUX_TIMEOUT_MS);     // ensure module is ready before +++
-    sleep_ms(500);                          // guard time — module needs 500ms idle before +++
-    uart_puts(uart0, "+++\r\n");           // LR22 requires CR+LF to recognize escape sequence
-    lora_log_response(600, "entry_at");    // expect "Entry AT\r\n"
+    wait_aux_low(cfg::AUX_TIMEOUT_MS);
 
-    char cmd[20];
+    bool in_at = false;
+    for (int t = 1; t <= 3 && !in_at; ++t) {
+        printf("[lora] +++ attempt %d/3\n", t);
+        stdio_flush();
+        in_at = lora_try_enter_at();
+    }
+
+    if (!in_at) {
+        printf("[lora] WARN: AT entry failed — using current module config\n");
+        stdio_flush();
+        return;
+    }
+
+    // Query then set level
+    char buf[32], cmd[20];
+    uart_puts(uart0, "AT+LEVEL\r\n");
+    lora_read_response(300, "level?", buf, sizeof(buf));  // e.g. "+LEVEL=2"
+
     snprintf(cmd, sizeof(cmd), "AT+LEVEL%u\r\n", level);
     uart_puts(uart0, cmd);
-    lora_log_response(400, "level");       // expect "+LEVEL=<n>\r\nOK\r\n"
+    lora_read_response(400, "level_set", buf, sizeof(buf));
 
     uart_puts(uart0, "AT+RESET\r\n");
-    lora_log_response(300, "reset");       // expect "OK\r\nPower On\r\n"
-    sleep_ms(3000);                        // wait for module reboot
+    lora_read_response(300, "reset", buf, sizeof(buf));
+    sleep_ms(3000);
     wait_aux_low(cfg::AUX_TIMEOUT_MS);
 
     printf("[lora] LEVEL%u applied — 336bps / BW=125kHz / SF=11\n", level);
