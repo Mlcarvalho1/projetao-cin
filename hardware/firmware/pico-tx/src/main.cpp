@@ -83,7 +83,7 @@ void lora_configure_level(uint8_t level) {
 
     wait_aux_low(cfg::AUX_TIMEOUT_MS);     // ensure module is ready before +++
     sleep_ms(500);                          // guard time — module needs 500ms idle before +++
-    uart_puts(uart0, "+++");               // NO \r\n — escape sequence only
+    uart_puts(uart0, "+++\r\n");           // LR22 requires CR+LF to recognize escape sequence
     lora_log_response(600, "entry_at");    // expect "Entry AT\r\n"
 
     char cmd[20];

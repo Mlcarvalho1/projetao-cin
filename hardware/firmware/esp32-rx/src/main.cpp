@@ -157,7 +157,7 @@ static void lora_configure_level(uint8_t level) {
     Serial.printf("[lora] AUX=%s\n", digitalRead(cfg::LORA_AUX_PIN) ? "HIGH(busy)" : "LOW(ready)");
 
     delay(500);                                 // guard time — module needs 500ms idle before +++
-    Serial2.print("+++");                       // NO \r\n — escape sequence only
+    Serial2.print("+++\r\n");                   // LR22 requires CR+LF to recognize escape sequence
     lora_log_response(600, "entry_at");         // expect "Entry AT\r\n"
 
     Serial2.printf("AT+LEVEL%u\r\n", level);
