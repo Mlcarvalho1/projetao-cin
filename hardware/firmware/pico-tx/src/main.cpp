@@ -98,9 +98,6 @@ int main() {
     gpio_set_function(cfg::LORA_TX_PIN, GPIO_FUNC_UART);
     gpio_set_function(cfg::LORA_RX_PIN, GPIO_FUNC_UART);
 
-    // M0/M1: leave as inputs — module drives them in AT+SWITCH=0 (default) mode
-    gpio_init(cfg::LORA_M0_PIN); gpio_set_dir(cfg::LORA_M0_PIN, GPIO_IN);
-    gpio_init(cfg::LORA_M1_PIN); gpio_set_dir(cfg::LORA_M1_PIN, GPIO_IN);
     gpio_init(cfg::LORA_AUX_PIN); gpio_set_dir(cfg::LORA_AUX_PIN, GPIO_IN);
 
     lora_configure_level(cfg::LORA_LEVEL);

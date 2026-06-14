@@ -23,9 +23,8 @@ constexpr uint32_t SLEEP_SECONDS = 10;
 // DX-LR22 LoRa on UART0.
 constexpr uint8_t  LORA_TX_PIN    = 0; // GP0 → LR22 RX
 constexpr uint8_t  LORA_RX_PIN    = 1; // GP1 ← LR22 TX
-constexpr uint8_t  LORA_M0_PIN    = 2; // GP2 → LR22 M0
-constexpr uint8_t  LORA_M1_PIN    = 3; // GP3 → LR22 M1
 constexpr uint8_t  LORA_AUX_PIN   = 4; // GP4 ← LR22 AUX (HIGH=busy, LOW=ready)
+// M0/M1 not wired — module uses AT command mode (AT+SWITCH=0)
 constexpr uint32_t LORA_BAUD      = 9600;
 constexpr uint32_t AUX_TIMEOUT_MS = 2000;
 constexpr uint8_t  LORA_LEVEL     = 0;    // 0=336bps/125kHz/SF11 (8km) … 7=62500bps (short range)
