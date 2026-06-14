@@ -1,7 +1,12 @@
 # ADR 0005 — React + Vite para o frontend
 
-- **Status:** aceito
+> **[DEPRECATED]** Este ADR foi supersedido pela migração para ThingsBoard (2026-06).
+> O frontend React foi removido do repositório. O ThingsBoard fornece dashboards
+> nativos configuráveis para visualização dos dados dos sensores.
+
+- **Status:** depreciado
 - **Data:** 2026-05-03
+- **Depreciado em:** 2026-06
 
 ## Contexto
 

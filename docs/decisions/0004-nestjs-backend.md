@@ -1,7 +1,12 @@
 # ADR 0004 — NestJS para o backend
 
-- **Status:** aceito
+> **[DEPRECATED]** Este ADR foi supersedido pela migração para ThingsBoard (2026-06).
+> O backend NestJS foi removido do repositório. O ThingsBoard assume ingestão de dados,
+> armazenamento e dashboard — consulte o ADR de migração quando disponível.
+
+- **Status:** depreciado
 - **Data:** 2026-05-03
+- **Depreciado em:** 2026-06
 
 ## Contexto
 

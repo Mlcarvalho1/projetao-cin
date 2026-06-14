@@ -1,95 +1,86 @@
 # HydraSync
 
-Sistema IoT de monitoramento de irrigação de baixo custo para o produtor de médio porte do Vale do São Francisco. Sensores capacitivos no solo enviam leituras via LoRa até um receptor com WiFi, que repassa para uma API. O produtor recebe alertas e recomendações prescritivas via WhatsApp ("irrigue X mm hoje às 6h").
+Sistema IoT de monitoramento de irrigação de baixo custo para o produtor de médio porte do Vale do São Francisco. Sensores capacitivos no solo enviam leituras via LoRa até um receptor com WiFi, que repassa para o ThingsBoard via MQTT. O produtor acompanha os dados pelo dashboard do ThingsBoard e recebe recomendações prescritivas de irrigação.
 
 Projeto da disciplina **Projetão (CIn-UFPE)**. Conceito e contexto de mercado em [`/lps/index.html`](./lps/index.html).
+
+## Arquitetura
+
+```
+Sensores ADC → Pico TX → LoRa 915 MHz → ESP32 RX → MQTT → ThingsBoard
+```
+
+O **Pico TX** (RP2040) lê sensores capacitivos de umidade do solo e transmite frames binários via módulo LoRa LR22 (UART). O **ESP32 RX** recebe os frames, valida o protocolo `hydrasync_proto` e publica no ThingsBoard via MQTT sobre WiFi.
+
+Detalhes de arquitetura em [`docs/architecture.md`](./docs/architecture.md).
 
 ## Estrutura do repositório
 
 ```
 .
-├── hardware/   Firmware C++/PlatformIO (Pico TX e RX) + protótipo pico-dht
-├── server/     API REST (NestJS/TypeScript) + SQLite (MVP) + integração WhatsApp (planejado)
-├── client/     Dashboard web em tempo real (React 19 + Vite)
-├── lps/        Landing page de apresentação do projeto (Quest 1–3)
-└── docs/       Arquitetura, decisões (ADRs), glossário, contratos de API
+├── hardware/
+│   ├── firmware/
+│   │   ├── pico-tx/     Firmware do nó de campo (Pico RP2040 + LoRa LR22)
+│   │   ├── esp32-rx/    Firmware do receptor (ESP32 + WiFi + MQTT)
+│   │   └── shared/      Biblioteca hydrasync_proto (protocolo de frame LoRa)
+│   └── design/          Esquemas de fiação e fotos do protótipo
+├── docs/
+│   ├── decisions/       ADRs — histórico de decisões de arquitetura
+│   ├── LoRa/            Manuais do módulo DX-LR22-900T22D
+│   └── prototype.md     Notas do protótipo físico
+└── lps/                 Landing page de apresentação (Quest 1–3)
 ```
 
-## Arquitetura em uma linha
-
-`Sensores ADC → Pico TX → LoRa 915MHz → Pico RX (WiFi) → HTTPS → API → SQLite → Dashboard / WhatsApp`
-
-Detalhes em [`docs/architecture.md`](./docs/architecture.md).
-
-## Stack principal
-
-| Camada | Tecnologia |
-|---|---|
-| Firmware | C++17, PlatformIO, Pico SDK |
-| Protótipo v1 | Arduino framework, DHT11, HW-080, LCD I2C |
-| Backend | NestJS 11, TypeScript strict, better-sqlite3 |
-| Frontend | React 19, Vite 8, TypeScript |
-| Banco (MVP) | SQLite (migração para PostgreSQL planejada) |
-
-## Como rodar
-
-**Pré-requisitos:** Node.js 20+, pnpm 9+.
-
-```bash
-# 1. Instalar dependências
-pnpm install
-
-# 2. Subir servidor e cliente juntos
-pnpm dev
-```
-
-Isso inicia:
-- API REST em `http://localhost:3000` (NestJS, hot-reload)
-- Dashboard em `http://localhost:5173` (Vite, HMR)
-
-O banco SQLite (`server/hydrasync.db`) é criado automaticamente na primeira inicialização.
-
-### Rodar separadamente
-
-```bash
-pnpm --filter server start:dev   # só o backend
-pnpm --filter client dev         # só o frontend
-```
-
-### Enviar uma leitura de teste
-
-```bash
-curl -X POST http://localhost:3000/readings \
-  -H "Content-Type: application/json" \
-  -d '{
-    "device_id": "pico-dht-01",
-    "humidity": 65.0,
-    "temperature_c": 28.5,
-    "soil_wet": false,
-    "soil_moisture_pct": 32,
-    "ts": "2026-05-03T12:00:00Z"
-  }'
-```
-
-### Firmware (protótipo pico-dht)
+## Firmware
 
 **Pré-requisitos:** PlatformIO Core (`pip install platformio`).
 
+### Pico TX (nó de campo)
+
 ```bash
-cd hardware/firmware/pico-dht
+cd hardware/firmware/pico-tx
 
 # Compilar
 pio run
 
-# Compilar e gravar (Pico em modo BOOTSEL)
+# Gravar (Pico em modo BOOTSEL)
 pio run -t upload
 
 # Monitor serial
-pio device monitor -b 115200
+pio device monitor
 ```
 
-Edite `API_URL` em `src/main.cpp` para apontar para o IP da sua máquina antes de gravar.
+Edite `hardware/firmware/pico-tx/src/config.h` para ajustar parâmetros de LoRa e intervalo de leitura.
 
-## Status
+### ESP32 RX (receptor)
 
-MVP em desenvolvimento. Protótipo `pico-dht` funcional (WiFi direto). Etapas 2–9 em andamento — veja [`docs/decisions/`](./docs/decisions/) para o histórico de decisões.
+```bash
+cd hardware/firmware/esp32-rx
+
+# Compilar
+pio run
+
+# Gravar
+pio run -t upload
+
+# Monitor serial
+pio device monitor
+```
+
+Edite `hardware/firmware/esp32-rx/src/config.h` para configurar credenciais WiFi, endereço MQTT e token do ThingsBoard.
+
+## Stack
+
+| Camada | Tecnologia |
+|---|---|
+| Firmware | C++17, PlatformIO, Pico SDK / Arduino |
+| Protocolo LoRa | Frame binário com CRC + HMAC (`hydrasync_proto`) |
+| Conectividade | LoRa 915 MHz (LR22), MQTT sobre WiFi |
+| Plataforma IoT | ThingsBoard (dashboards, alertas, histórico) |
+
+## Documentação
+
+- [`docs/architecture.md`](./docs/architecture.md) — visão geral da arquitetura
+- [`docs/decisions/`](./docs/decisions/) — ADRs com histórico de decisões
+- [`docs/LoRa/`](./docs/LoRa/) — manuais do módulo DX-LR22-900T22D
+- [`hardware/design/tx-wiring.md`](./hardware/design/tx-wiring.md) — esquema de fiação do TX
