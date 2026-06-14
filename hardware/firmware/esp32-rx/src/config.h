@@ -7,7 +7,7 @@ namespace hydrasync::rx::config {
 
 // ── WiFi / API (runtime values come from NVS; these are portal form defaults) ─
 constexpr uint32_t    WIFI_TIMEOUT_MS    = 15000;
-constexpr const char* API_URL_DEFAULT    = "http://192.168.0.100:3000/readings";
+constexpr const char* API_URL_DEFAULT    = "http://iot.mlc-server.com:8080/api/v1/94eFtcIuw9ZQ5UjSB95j/telemetry";
 
 // ── HTTP ──────────────────────────────────────────────────────────────────────
 constexpr uint32_t  HTTP_TIMEOUT_MS  = 5000;
@@ -21,9 +21,9 @@ constexpr uint8_t  LORA_AUX_PIN          = 34;  // GPIO34 ← LR22 AUX (input-on
 constexpr uint32_t LORA_BAUD             = 9600;
 constexpr uint32_t FRAME_READ_TIMEOUT_MS = 200;
 
-// ── Soil ADC calibration (12-bit raw from pico-tx) ───────────────────────────
-constexpr uint16_t SOIL_DRY_RAW           = 3200;
-constexpr uint16_t SOIL_WET_RAW           = 800;
+// ── Soil ADC calibration (HW-390, inverted: low = dry, high = wet) ───────────
+constexpr uint16_t SOIL_DRY_RAW           = 4000; // measured — sensor in open dry air
+constexpr uint16_t SOIL_WET_RAW           = 1430; // measured — sensor fully submerged in water
 constexpr uint8_t  SOIL_WET_THRESHOLD_PCT = 50;
 
 // ── Dedup ─────────────────────────────────────────────────────────────────────

@@ -171,6 +171,7 @@ static void id_to_hex(const uint8_t* id, char out[17]) {
     out[16] = '\0';
 }
 
+// HW-390 standard: DRY_RAW > WET_RAW (high voltage = dry, low voltage = wet).
 static int soil_pct(uint16_t raw) {
     if (raw >= cfg::SOIL_DRY_RAW) return 0;
     if (raw <= cfg::SOIL_WET_RAW) return 100;
@@ -230,15 +231,15 @@ static void ntp_sync() {
 
 // ── HTTP POST ─────────────────────────────────────────────────────────────────
 static bool post_reading(const char* device_id_hex, int moisture_pct,
-                         bool soil_wet, uint16_t bat_mv, const char* ts) {
+                         bool soil_wet, const char* ts) {
     if (!wifi_connect()) return false;
 
     char body[256];
     snprintf(body, sizeof(body),
         "{"
         "\"device_id\":\"%s\","
-        "\"humidity\":0.0,"
-        "\"temperature_c\":0.0,"
+        "\"humidity\":null,"
+        "\"temperature_c\":null,"
         "\"soil_wet\":%s,"
         "\"soil_moisture_pct\":%d,"
         "\"ts\":\"%s\""
@@ -260,7 +261,7 @@ static bool post_reading(const char* device_id_hex, int moisture_pct,
         int code = http.POST(body);
         http.end();
 
-        if (code == 201) {
+        if (code == 200) {
             Serial.printf("[http] %d OK (attempt %u)\n", code, attempt);
             return true;
         }
@@ -272,7 +273,7 @@ static bool post_reading(const char* device_id_hex, int moisture_pct,
 
 // ── Frame reader ──────────────────────────────────────────────────────────────
 static bool read_frame(uint8_t* buf) {
-    while (!Serial2.available()) delay(1);
+    if (!Serial2.available()) return false;
 
     size_t   got      = 0;
     uint32_t deadline = millis() + cfg::FRAME_READ_TIMEOUT_MS;
@@ -313,6 +314,7 @@ void setup() {
     Serial2.begin(cfg::LORA_BAUD, SERIAL_8N1, cfg::LORA_RX_PIN, cfg::LORA_TX_PIN);
     Serial.printf("[lora] UART2 @ %u baud  RX=GPIO%u  TX=GPIO%u\n",
                   cfg::LORA_BAUD, cfg::LORA_RX_PIN, cfg::LORA_TX_PIN);
+
 
     pinMode(cfg::LORA_AUX_PIN, INPUT);
     Serial.printf("[lora] AUX=GPIO%u  state=%s\n",
@@ -388,7 +390,7 @@ void loop() {
     char ts[32];
     iso_now(ts, sizeof(ts));
 
-    bool ok = post_reading(id_hex, moisture, wet, f.bat_mv, ts);
+    bool ok = post_reading(id_hex, moisture, wet, ts);
     if (ok) ++posts_ok;
 
     Serial.printf("[stats] rx=%u  ok=%u  dup=%u  posts=%u\n\n",

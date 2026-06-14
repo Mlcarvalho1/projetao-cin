@@ -1,6 +1,6 @@
-# Wokwi simulator config para o TX (placeholder até Etapa 6 / LoRa).
-# Aponta pro UF2 gerado pelo PlatformIO em `pio run -e pico-tx`.
+# Wokwi simulator config para o RX (device principal do MVP).
+# Aponta pro UF2 gerado pelo PlatformIO em `pio run -e pico-rx`.
 [wokwi]
 version = 1
-firmware = ".pio/build/pico-tx/firmware.uf2"
-elf = ".pio/build/pico-tx/firmware.elf"
+firmware = ".pio/build/pico-rx/firmware.uf2"
+elf = ".pio/build/pico-rx/firmware.elf"

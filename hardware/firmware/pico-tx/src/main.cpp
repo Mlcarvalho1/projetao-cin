@@ -1,5 +1,5 @@
-// HydraSync pico-tx v0
-// Single capacitive sensor on GP28 (ADC2), DX-LR22 LoRa on UART0.
+// HydraSync pico-rx — Pico RP2040, campo.
+// HW-390 capacitive soil sensor on GP28 (ADC2), DX-LR22 LoRa on UART0.
 
 #include <cstdio>
 #include <cstring>
@@ -14,11 +14,10 @@
 #include "hydrasync/frame.h"
 #include "config.h"
 
-namespace cfg = aquasense::tx::config;
+namespace cfg = aquasense::rx::config;
 
 namespace {
 
-// All-zero test PSK for v0 — replace with per-device key in v1.
 static const uint8_t PSK_TEST[aquasense::PSK_SIZE] = {};
 
 static uint16_t seq = 0;
@@ -37,18 +36,23 @@ uint16_t adc_oversampled(uint8_t channel) {
     return uint16_t(sum / cfg::ADC_OVERSAMPLE);
 }
 
-// GP29 is VSYS/3 via internal 200kΩ/100kΩ divider; ADC ref = 3300 mV.
 uint16_t bat_raw_to_mv(uint16_t raw) {
     return uint16_t(uint32_t(raw) * 3300u * 3u / 4095u);
 }
 
-// Waits for AUX pin to go LOW (module ready/idle).
-// AUX = HIGH while the module is transmitting, receiving, or switching modes.
+uint8_t soil_raw_to_pct(uint16_t raw) {
+    if (raw >= cfg::SOIL_DRY_RAW) return 0;
+    if (raw <= cfg::SOIL_WET_RAW) return 100;
+    return uint8_t((cfg::SOIL_DRY_RAW - raw) * 100u /
+                   (cfg::SOIL_DRY_RAW - cfg::SOIL_WET_RAW));
+}
+
 bool wait_aux_low(uint32_t timeout_ms) {
     absolute_time_t deadline = make_timeout_time_ms(timeout_ms);
     while (gpio_get(cfg::LORA_AUX_PIN)) {
         if (time_reached(deadline)) {
-            printf("[lora] WARN: AUX still HIGH after %lu ms — module busy?\n", timeout_ms);
+            printf("[lora] WARN: AUX still HIGH after %lu ms\n", timeout_ms);
+            stdio_flush();
             return false;
         }
         sleep_ms(1);
@@ -60,94 +64,67 @@ bool wait_aux_low(uint32_t timeout_ms) {
 
 int main() {
     stdio_init_all();
-    sleep_ms(2000); // USB enumeration window
-
-    printf("\n=== HydraSync pico-tx v0 ===\n");
+    sleep_ms(2000);
 
     init_device_id();
-    printf("[boot] device_id=");
+    printf("\n=== HydraSync pico-rx v0 ===\n");
+    printf("[boot] id=");
     for (int i = 0; i < 8; ++i) printf("%02x", device_id[i]);
-    printf("\n");
-    printf("[boot] frame=%uB  payload=%uB  sleep=%us  oversample=x%u\n",
-           unsigned(aquasense::FRAME_SIZE), unsigned(aquasense::PAYLOAD_SIZE),
-           unsigned(cfg::SLEEP_SECONDS), unsigned(cfg::ADC_OVERSAMPLE));
+    printf("  sleep=%us\n\n", unsigned(cfg::SLEEP_SECONDS));
+    stdio_flush();
 
-    // UART0 for DX-LR22
     uart_init(uart0, cfg::LORA_BAUD);
     gpio_set_function(cfg::LORA_TX_PIN, GPIO_FUNC_UART);
     gpio_set_function(cfg::LORA_RX_PIN, GPIO_FUNC_UART);
-    printf("[lora] UART0 @ %lu baud  TX=GP%u  RX=GP%u\n",
-           cfg::LORA_BAUD, cfg::LORA_TX_PIN, cfg::LORA_RX_PIN);
 
-    // M0/M1 mode control — LOW = Normal mode (transparent UART)
-    gpio_init(cfg::LORA_M0_PIN);
-    gpio_set_dir(cfg::LORA_M0_PIN, GPIO_OUT);
-    gpio_put(cfg::LORA_M0_PIN, 0);
+    gpio_init(cfg::LORA_M0_PIN); gpio_set_dir(cfg::LORA_M0_PIN, GPIO_OUT); gpio_put(cfg::LORA_M0_PIN, 0);
+    gpio_init(cfg::LORA_M1_PIN); gpio_set_dir(cfg::LORA_M1_PIN, GPIO_OUT); gpio_put(cfg::LORA_M1_PIN, 0);
+    gpio_init(cfg::LORA_AUX_PIN); gpio_set_dir(cfg::LORA_AUX_PIN, GPIO_IN);
 
-    gpio_init(cfg::LORA_M1_PIN);
-    gpio_set_dir(cfg::LORA_M1_PIN, GPIO_OUT);
-    gpio_put(cfg::LORA_M1_PIN, 0);
+    gpio_init(cfg::LED_PIN); gpio_set_dir(cfg::LED_PIN, GPIO_OUT);
 
-    printf("[lora] M0=GP%u M1=GP%u → Normal mode\n",
-           cfg::LORA_M0_PIN, cfg::LORA_M1_PIN);
-
-    // AUX status input
-    gpio_init(cfg::LORA_AUX_PIN);
-    gpio_set_dir(cfg::LORA_AUX_PIN, GPIO_IN);
-    printf("[lora] AUX=GP%u  state=%s\n",
-           cfg::LORA_AUX_PIN,
-           gpio_get(cfg::LORA_AUX_PIN) ? "HIGH(busy)" : "LOW(ready)");
-
-    // ADC — GP28 (ADC2) sensor, GP29 (ADC3) battery
     adc_init();
-    adc_gpio_init(cfg::SENSOR_PIN_S3); // GP28 = ADC2
-    adc_gpio_init(cfg::BATTERY_PIN);   // GP29 = ADC3
-    printf("[adc]  sensor=GP%u(ADC2)  battery=GP%u(ADC3)\n",
-           cfg::SENSOR_PIN_S3, cfg::BATTERY_PIN);
-
-    printf("[boot] init done — entering loop\n\n");
+    adc_gpio_init(cfg::SENSOR_PIN);
+    adc_gpio_init(cfg::BATTERY_PIN);
 
     while (true) {
-        // --- Read ---
-        const uint16_t soil = adc_oversampled(2); // ADC2 = GP28
-        const uint16_t bat  = adc_oversampled(3); // ADC3 = GP29
-        const uint16_t mv   = bat_raw_to_mv(bat);
+        const uint16_t soil  = adc_oversampled(2);
+        const uint16_t bat   = adc_oversampled(3);
+        const uint8_t  pct   = soil_raw_to_pct(soil);
+        const uint16_t mv    = bat_raw_to_mv(bat);
 
-        printf("[cycle] seq=%-5u  soil=%4u/4095  bat_raw=%4u  bat=%4u mV  aux=%s\n",
-               seq, soil, bat, mv,
-               gpio_get(cfg::LORA_AUX_PIN) ? "HIGH" : "LOW");
+        printf("[%u] soil=%u%%  bat=%umV\n", seq, pct, mv);
+        stdio_flush();
 
-        // --- Pack frame (v0: s1=soil, s2=0, s3=0) ---
-        aquasense::Frame f{};
-        std::memcpy(f.device_id, device_id, 8);
-        f.seq    = seq;
-        f.s1     = soil;
-        f.s2     = 0;
-        f.s3     = 0;
-        f.bat_mv = mv;
-
-        uint8_t buf[aquasense::FRAME_SIZE];
-        aquasense::frame_pack(f, PSK_TEST, buf);
-
-        printf("[frame] ");
-        for (size_t i = 0; i < aquasense::FRAME_SIZE; ++i) printf("%02x", buf[i]);
-        printf("\n");
-
-        // --- Transmit ---
-        if (!wait_aux_low(cfg::AUX_TIMEOUT_MS)) {
-            printf("[lora]  SKIP seq=%u — module not ready\n\n", seq);
+        if (seq == 0) {
+            printf("[0] INIT — skip send\n");
+            stdio_flush();
         } else {
-            uart_write_blocking(uart0, buf, aquasense::FRAME_SIZE);
-            // Give the module ~50 ms to clock out the UART bytes and pull AUX HIGH.
-            // Then wait for AUX LOW = RF transmission complete.
-            sleep_ms(50);
-            wait_aux_low(cfg::AUX_TIMEOUT_MS);
-            printf("[lora]  SENT %uB  seq=%u  OK\n\n",
-                   unsigned(aquasense::FRAME_SIZE), seq);
+            aquasense::Frame f{};
+            std::memcpy(f.device_id, device_id, 8);
+            f.seq    = seq;
+            f.s1     = soil;
+            f.s2     = 0;
+            f.s3     = 0;
+            f.bat_mv = mv;
+
+            uint8_t buf[aquasense::FRAME_SIZE];
+            aquasense::frame_pack(f, PSK_TEST, buf);
+
+            if (!wait_aux_low(cfg::AUX_TIMEOUT_MS)) {
+                printf("[%u] SKIP — lora busy\n", seq);
+            } else {
+                gpio_put(cfg::LED_PIN, 1);
+                uart_write_blocking(uart0, buf, aquasense::FRAME_SIZE);
+                sleep_ms(50);
+                wait_aux_low(cfg::AUX_TIMEOUT_MS);
+                gpio_put(cfg::LED_PIN, 0);
+                printf("[%u] SENT\n", seq);
+            }
+            stdio_flush();
         }
 
         ++seq;
-        printf("[sleep] %lu s...\n\n", cfg::SLEEP_SECONDS);
         sleep_ms(uint32_t(cfg::SLEEP_SECONDS) * 1000u);
     }
 }
