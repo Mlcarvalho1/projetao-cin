@@ -22,8 +22,8 @@ constexpr uint32_t LORA_BAUD             = 9600;
 constexpr uint32_t FRAME_READ_TIMEOUT_MS = 200;
 
 // ── Soil ADC calibration (HW-390, inverted: low = dry, high = wet) ───────────
-constexpr uint16_t SOIL_DRY_RAW           = 4000; // measured — sensor in open dry air
-constexpr uint16_t SOIL_WET_RAW           = 1430; // measured — sensor fully submerged in water
+constexpr uint16_t SOIL_DRY_RAW           = 3444; // measured — sensor in open dry air (matches pico-tx)
+constexpr uint16_t SOIL_WET_RAW           = 1440; // measured — sensor fully submerged in water (matches pico-tx)
 constexpr uint8_t  SOIL_WET_THRESHOLD_PCT = 50;
 
 // ── Dedup ─────────────────────────────────────────────────────────────────────
