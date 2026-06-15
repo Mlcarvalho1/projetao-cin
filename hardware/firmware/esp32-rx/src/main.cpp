@@ -160,9 +160,15 @@ static bool lora_try_enter_at() {
 
     Serial2.print("+++\r\n");
 
-    char buf[32];
-    lora_read_response(700, "+++", buf, sizeof(buf));
-    return strstr(buf, "Entry") != nullptr;
+    char buf[64];
+    // At LEVEL0 the module prefixes its response with \x00, which would terminate a C-string
+    // search prematurely.  Use a byte-count-aware memcmp loop instead of strstr.
+    // Timeout extended to 1500ms: SF11 processing takes longer than higher levels.
+    int n = lora_read_response(1500, "+++", buf, sizeof(buf));
+    for (int i = 0; i + 5 <= n; ++i) {
+        if (memcmp(buf + i, "Entry", 5) == 0) return true;
+    }
+    return false;
 }
 
 static void lora_configure_level(uint8_t level) {
@@ -189,6 +195,12 @@ static void lora_configure_level(uint8_t level) {
 
     Serial2.printf("AT+LEVEL%u\r\n", level);
     lora_read_response(400, "level_set", buf, sizeof(buf));
+
+    Serial2.print("AT+CHAN\r\n");
+    lora_read_response(300, "chan?", buf, sizeof(buf));
+
+    Serial2.print("AT+SAVE\r\n");
+    lora_read_response(400, "save", buf, sizeof(buf));
 
     Serial2.print("AT+RESET\r\n");
     lora_read_response(300, "reset", buf, sizeof(buf));

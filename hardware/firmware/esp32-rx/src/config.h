@@ -20,7 +20,7 @@ constexpr uint8_t  LORA_TX_PIN           = 17;  // GPIO17 → LR22 RX
 constexpr uint8_t  LORA_AUX_PIN          = 34;  // GPIO34 ← LR22 AUX (input-only)
 constexpr uint32_t LORA_BAUD             = 9600;
 constexpr uint32_t FRAME_READ_TIMEOUT_MS = 200;
-constexpr uint8_t  LORA_LEVEL            = 0;    // 0=336bps/125kHz/SF11 (8km) … 7=62500bps (short range)
+constexpr uint8_t  LORA_LEVEL            = 0;    // 0=336bps/125kHz/SF11 — must match pico-tx
 
 // ── Soil ADC calibration (HW-390, inverted: low = dry, high = wet) ───────────
 constexpr uint16_t SOIL_DRY_RAW           = 3444; // measured — sensor in open dry air (matches pico-tx)

@@ -84,14 +84,20 @@ static int lora_read_response(uint32_t timeout_ms, const char* tag, char* buf, i
 // Drain UART RX, wait 1s guard, send +++\r\n, return true if "Entry AT" received.
 static bool lora_try_enter_at() {
     while (uart_is_readable(uart0)) uart_getc(uart0);  // flush any queued RF data
-    sleep_ms(1000);                                      // 1s guard — Hayes requires >500ms idle
+    sleep_ms(2000);                                      // 2s guard — LEVEL0/SF11 needs longer idle
     while (uart_is_readable(uart0)) uart_getc(uart0);  // flush bytes that arrived during guard
 
     uart_puts(uart0, "+++\r\n");
 
-    char buf[32];
-    lora_read_response(700, "+++", buf, sizeof(buf));
-    return strstr(buf, "Entry") != nullptr;
+    char buf[64];
+    // At LEVEL0 the module prefixes its response with \x00, which would terminate a C-string
+    // search prematurely.  Use a byte-count-aware memcmp loop instead of strstr.
+    // Timeout extended to 1500ms: SF11 processing takes longer than higher levels.
+    int n = lora_read_response(1500, "+++", buf, sizeof(buf));
+    for (int i = 0; i + 5 <= n; ++i) {
+        if (memcmp(buf + i, "Entry", 5) == 0) return true;
+    }
+    return false;
 }
 
 void led_blink(uint8_t n, uint32_t on_ms, uint32_t off_ms) {
@@ -125,20 +131,42 @@ int main() {
     bool at_ok = false;
     {
         wait_aux_low(cfg::AUX_TIMEOUT_MS);
+        sleep_ms(500);  // let module finish startup output before first drain
+        while (uart_is_readable(uart0)) uart_getc(uart0);
         for (int t = 1; t <= 3 && !at_ok; ++t) {
             printf("[lora] +++ attempt %d/3\n", t); stdio_flush();
             at_ok = lora_try_enter_at();
         }
+        if (!at_ok) {
+            // +++ may have entered AT mode but returned a binary ack (\x02) instead of
+            // "Entry AT" — the module is stuck in AT mode and won't transmit LoRa.
+            // Send AT+RESET blindly: if in AT mode it resets cleanly; if in transparent
+            // mode it transmits 10 garbage bytes which the RX discards as a short read.
+            printf("[lora] rescue: blind AT+RESET\n"); stdio_flush();
+            uart_puts(uart0, "AT+RESET\r\n");
+            sleep_ms(3000);
+            wait_aux_low(cfg::AUX_TIMEOUT_MS);
+            sleep_ms(500);
+            while (uart_is_readable(uart0)) uart_getc(uart0);
+            for (int t = 1; t <= 2 && !at_ok; ++t) {
+                printf("[lora] +++ rescue attempt %d/2\n", t); stdio_flush();
+                at_ok = lora_try_enter_at();
+            }
+        }
     }
 
     if (at_ok) {
-        // AT mode entered — configure level
+        // AT mode entered — configure level and channel
         char buf[32], cmd[20];
         uart_puts(uart0, "AT+LEVEL\r\n");
         lora_read_response(300, "level?", buf, sizeof(buf));
         snprintf(cmd, sizeof(cmd), "AT+LEVEL%u\r\n", cfg::LORA_LEVEL);
         uart_puts(uart0, cmd);
         lora_read_response(400, "level_set", buf, sizeof(buf));
+        uart_puts(uart0, "AT+CHAN\r\n");
+        lora_read_response(300, "chan?", buf, sizeof(buf));
+        uart_puts(uart0, "AT+SAVE\r\n");
+        lora_read_response(400, "save", buf, sizeof(buf));
         uart_puts(uart0, "AT+RESET\r\n");
         lora_read_response(300, "reset", buf, sizeof(buf));
         sleep_ms(3000);
