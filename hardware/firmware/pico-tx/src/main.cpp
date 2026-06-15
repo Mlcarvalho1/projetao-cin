@@ -94,41 +94,11 @@ static bool lora_try_enter_at() {
     return strstr(buf, "Entry") != nullptr;
 }
 
-void lora_configure_level(uint8_t level) {
-    printf("[lora] configuring LEVEL%u (+++  AT+LEVEL%u  AT+RESET)...\n", level, level);
-    stdio_flush();
-
-    wait_aux_low(cfg::AUX_TIMEOUT_MS);
-
-    bool in_at = false;
-    for (int t = 1; t <= 3 && !in_at; ++t) {
-        printf("[lora] +++ attempt %d/3\n", t);
-        stdio_flush();
-        in_at = lora_try_enter_at();
+void led_blink(uint8_t n, uint32_t on_ms, uint32_t off_ms) {
+    for (uint8_t i = 0; i < n; ++i) {
+        gpio_put(cfg::LED_PIN, 1); sleep_ms(on_ms);
+        gpio_put(cfg::LED_PIN, 0); sleep_ms(off_ms);
     }
-
-    if (!in_at) {
-        printf("[lora] WARN: AT entry failed — using current module config\n");
-        stdio_flush();
-        return;
-    }
-
-    // Query then set level
-    char buf[32], cmd[20];
-    uart_puts(uart0, "AT+LEVEL\r\n");
-    lora_read_response(300, "level?", buf, sizeof(buf));  // e.g. "+LEVEL=2"
-
-    snprintf(cmd, sizeof(cmd), "AT+LEVEL%u\r\n", level);
-    uart_puts(uart0, cmd);
-    lora_read_response(400, "level_set", buf, sizeof(buf));
-
-    uart_puts(uart0, "AT+RESET\r\n");
-    lora_read_response(300, "reset", buf, sizeof(buf));
-    sleep_ms(3000);
-    wait_aux_low(cfg::AUX_TIMEOUT_MS);
-
-    printf("[lora] LEVEL%u applied — 336bps / BW=125kHz / SF=11\n", level);
-    stdio_flush();
 }
 
 } // namespace
@@ -150,9 +120,37 @@ int main() {
 
     gpio_init(cfg::LORA_AUX_PIN); gpio_set_dir(cfg::LORA_AUX_PIN, GPIO_IN);
 
-    lora_configure_level(cfg::LORA_LEVEL);
-
     gpio_init(cfg::LED_PIN); gpio_set_dir(cfg::LED_PIN, GPIO_OUT);
+
+    bool at_ok = false;
+    {
+        wait_aux_low(cfg::AUX_TIMEOUT_MS);
+        for (int t = 1; t <= 3 && !at_ok; ++t) {
+            printf("[lora] +++ attempt %d/3\n", t); stdio_flush();
+            at_ok = lora_try_enter_at();
+        }
+    }
+
+    if (at_ok) {
+        // AT mode entered — configure level
+        char buf[32], cmd[20];
+        uart_puts(uart0, "AT+LEVEL\r\n");
+        lora_read_response(300, "level?", buf, sizeof(buf));
+        snprintf(cmd, sizeof(cmd), "AT+LEVEL%u\r\n", cfg::LORA_LEVEL);
+        uart_puts(uart0, cmd);
+        lora_read_response(400, "level_set", buf, sizeof(buf));
+        uart_puts(uart0, "AT+RESET\r\n");
+        lora_read_response(300, "reset", buf, sizeof(buf));
+        sleep_ms(3000);
+        wait_aux_low(cfg::AUX_TIMEOUT_MS);
+        printf("[lora] LEVEL%u applied\n", cfg::LORA_LEVEL); stdio_flush();
+        // 5 fast blinks = AT config OK
+        led_blink(5, 100, 100);
+    } else {
+        printf("[lora] WARN: AT entry failed — using saved module config\n"); stdio_flush();
+        // 2 slow blinks = AT config failed (module uses whatever is in flash)
+        led_blink(2, 600, 400);
+    }
 
     adc_init();
     adc_gpio_init(cfg::SENSOR_PIN);
